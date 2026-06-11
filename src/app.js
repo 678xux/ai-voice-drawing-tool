@@ -1,5 +1,6 @@
 import { CanvasEngine } from "./canvasEngine.js";
 import { DEFAULT_CONTEXT, parseVoiceCommand } from "./commandParser.js";
+import { SpeechFeedback } from "./speechFeedback.js";
 import { VoiceController } from "./voiceController.js";
 
 const canvas = document.querySelector("#drawingCanvas");
@@ -15,23 +16,27 @@ const eventLog = document.querySelector("#eventLog");
 
 const engine = new CanvasEngine(canvas);
 const voice = new VoiceController({ lang: "zh-CN", continuous: true });
+const feedback = new SpeechFeedback({ lang: "zh-CN" });
 let parserContext = { ...DEFAULT_CONTEXT };
 
 renderPlan(["加载语音识别服务"]);
 logEvent("应用已启动，等待浏览器麦克风权限。");
+feedback.speak("语音绘图工具已启动，请允许麦克风权限。", { interrupt: false });
 
 if (voice.supported) {
   voice.addEventListener("state", (event) => updateStatus(event.detail));
   voice.addEventListener("error", (event) => {
     updateStatus({ state: "error", message: event.detail.message });
     logEvent(event.detail.message, "error");
+    feedback.speak(event.detail.message);
   });
   voice.addEventListener("transcript", (event) => handleTranscript(event.detail));
   window.setTimeout(() => voice.start(), 650);
 } else {
   updateStatus({ state: "error", message: "当前浏览器不支持 Web Speech API" });
   renderPlan(["请使用 Chrome 或 Edge 运行作品"]);
-  logEvent("当前浏览器缺少语音识别能力。", "error");
+    logEvent("当前浏览器缺少语音识别能力。", "error");
+  feedback.speak("当前浏览器不支持语音识别，请使用 Chrome 或 Edge。");
 }
 
 function handleTranscript(detail) {
@@ -51,6 +56,9 @@ function handleTranscript(detail) {
   }
 
   if (!parsed.actions.length) {
+    if (parsed.warnings.length) {
+      feedback.speak("没有理解这条绘图指令，请换一种说法。");
+    }
     return;
   }
 
@@ -74,6 +82,7 @@ function handleTranscript(detail) {
   for (const result of execution.results) {
     logEvent(result.message, result.ok ? "info" : "warn");
   }
+  feedback.speak(summarizeExecution(execution.results));
 }
 
 function updateStatus({ state, message }) {
@@ -113,6 +122,18 @@ function stateLabel(state) {
     error: "异常"
   };
   return labels[state] || "监听";
+}
+
+function summarizeExecution(results) {
+  const successful = results.filter((result) => result.ok);
+  const failed = results.filter((result) => !result.ok);
+  if (failed.length && !successful.length) {
+    return failed[0].message;
+  }
+  if (successful.length === 1) {
+    return successful[0].message;
+  }
+  return `已执行 ${successful.length} 个动作`;
 }
 
 window.__voiceDrawingApp = {
