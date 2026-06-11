@@ -73,6 +73,26 @@ const SIZE_WORDS = [
 const COMMAND_SPLITTER =
   /(?:，|。|；|;|\.|、|\n|\r|然后|接着|再|之后|并且|同时|以及|还有|then|and then|,)/gi;
 
+const CANVAS_SIZE = { width: 1280, height: 820 };
+
+const COMPOSITE_ANCHORS = {
+  tree: { x: 640, y: 455 },
+  house: { x: 640, y: 455 },
+  sun: { x: 640, y: 410 }
+};
+
+const COMPOSITE_TARGETS = {
+  center: { x: 640, y: 410 },
+  left: { x: 330, y: 410 },
+  right: { x: 950, y: 410 },
+  top: { x: 640, y: 235 },
+  bottom: { x: 640, y: 610 },
+  "top-left": { x: 330, y: 260 },
+  "top-right": { x: 950, y: 260 },
+  "bottom-left": { x: 330, y: 590 },
+  "bottom-right": { x: 950, y: 590 }
+};
+
 export const DEFAULT_CONTEXT = Object.freeze({
   color: "#1f6feb",
   fill: "transparent",
@@ -170,7 +190,9 @@ function parseSegment(segment, context) {
     color: color ?? context.color,
     fill,
     strokeWidth: effectiveStrokeWidth,
-    size: effectiveSize
+    size: effectiveSize,
+    position: effectivePosition,
+    coordinates: explicitCoordinates
   });
   if (composite) {
     return { action: composite };
@@ -288,7 +310,7 @@ function parseSegment(segment, context) {
 
 function expandAction(action) {
   if (action.type === "composite") {
-    return action.actions.map((childAction) => ({
+    return offsetCompositeActions(action).map((childAction) => ({
       ...cloneAction(childAction),
       parentComposite: action.name
     }));
@@ -306,11 +328,52 @@ function expandAction(action) {
   }));
 }
 
+function offsetCompositeActions(action) {
+  const source = COMPOSITE_ANCHORS[action.name] || COMPOSITE_TARGETS.center;
+  const target = action.coordinates || COMPOSITE_TARGETS[action.position] || COMPOSITE_TARGETS.center;
+  const delta = {
+    x: target.x - source.x,
+    y: target.y - source.y
+  };
+
+  return action.actions.map((childAction) => offsetAction(childAction, delta));
+}
+
+function offsetAction(action, delta) {
+  const next = cloneAction(action);
+  if (next.coordinates) {
+    next.coordinates = clampPoint({
+      x: next.coordinates.x + delta.x,
+      y: next.coordinates.y + delta.y
+    });
+  }
+  if (next.path?.fromPoint && next.path?.toPoint) {
+    next.path.fromPoint = clampPoint({
+      x: next.path.fromPoint.x + delta.x,
+      y: next.path.fromPoint.y + delta.y
+    });
+    next.path.toPoint = clampPoint({
+      x: next.path.toPoint.x + delta.x,
+      y: next.path.toPoint.y + delta.y
+    });
+  }
+  return next;
+}
+
+function clampPoint(point) {
+  return {
+    x: clamp(Math.round(point.x), 0, CANVAS_SIZE.width),
+    y: clamp(Math.round(point.y), 0, CANVAS_SIZE.height)
+  };
+}
+
 function parseCompositeDrawing(text, style) {
   if (hasAny(text, ["树", "树木", "一棵树", "tree"])) {
     return {
       type: "composite",
       name: "tree",
+      position: style.position,
+      coordinates: style.coordinates,
       actions: [
         drawTemplate("rectangle", { x: 640, y: 540 }, { color: "#8b5e3c", fill: "#8b5e3c", strokeWidth: 4, size: "small", dimensions: { width: 88, height: 190 } }),
         drawTemplate("circle", { x: 640, y: 365 }, { color: style.color || "#1f9d55", fill: style.fill || "#1f9d55", strokeWidth: style.strokeWidth, size: "large", dimensions: { radius: 118 } }),
@@ -324,6 +387,8 @@ function parseCompositeDrawing(text, style) {
     return {
       type: "composite",
       name: "house",
+      position: style.position,
+      coordinates: style.coordinates,
       actions: [
         drawTemplate("rectangle", { x: 640, y: 510 }, { color: style.color || "#1f6feb", fill: "#d9f0ec", strokeWidth: style.strokeWidth, size: "large", dimensions: { width: 330, height: 220 } }),
         drawTemplate("triangle", { x: 640, y: 330 }, { color: "#d95f43", fill: "#d95f43", strokeWidth: 6, size: "large", dimensions: { side: 380 } }),
@@ -339,6 +404,8 @@ function parseCompositeDrawing(text, style) {
     return {
       type: "composite",
       name: "sun",
+      position: style.position,
+      coordinates: style.coordinates,
       actions: [
         drawTemplate("circle", { x: 640, y: 410 }, { color: style.color || "#f2c94c", fill: style.fill || "#f2c94c", strokeWidth: style.strokeWidth, size: "large", dimensions: { radius: 92 } }),
         ...rays.map((path) => drawTemplate("line", undefined, { color: "#f2994a", strokeWidth: 9, path }))
@@ -396,8 +463,8 @@ function autoLayoutPoints(count) {
   }[count];
 
   return anchors.map(([x, y]) => ({
-    x: Math.round(1280 * x),
-    y: Math.round(820 * y)
+    x: Math.round(CANVAS_SIZE.width * x),
+    y: Math.round(CANVAS_SIZE.height * y)
   }));
 }
 

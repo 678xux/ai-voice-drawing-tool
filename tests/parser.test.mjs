@@ -111,6 +111,11 @@ assert.equal(tree.actions.length, 4);
 assert.equal(tree.actions.every((action) => action.type === "draw"), true);
 assert.equal(tree.actions.every((action) => action.parentComposite === "tree"), true);
 
+const topLeftTree = parseVoiceCommand("在左上角画一棵树");
+assert.equal(topLeftTree.actions.length, 4);
+assert.equal(topLeftTree.actions[0].coordinates.x < tree.actions[0].coordinates.x, true);
+assert.equal(topLeftTree.actions[0].coordinates.y < tree.actions[0].coordinates.y, true);
+
 const house = parseVoiceCommand("画一座房子");
 assert.equal(house.actions.length, 5);
 assert.equal(house.actions[0].shape, "rectangle");
@@ -121,5 +126,9 @@ assert.equal(sun.actions.length, 9);
 assert.equal(sun.actions[0].shape, "circle");
 assert.equal(sun.actions.slice(1).every((action) => action.shape === "line"), true);
 assert.equal(sun.actions.slice(1).every((action) => action.path.fromPoint && action.path.toPoint), true);
+
+const rightSun = parseVoiceCommand("右边画太阳");
+assert.equal(rightSun.actions[0].coordinates.x > sun.actions[0].coordinates.x, true);
+assert.equal(rightSun.actions.slice(1).every((action) => action.path.fromPoint.x > 640 || action.path.toPoint.x > 640), true);
 
 console.log("parser tests passed");
