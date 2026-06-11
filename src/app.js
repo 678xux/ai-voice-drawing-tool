@@ -62,7 +62,18 @@ function handleTranscript(detail) {
     return;
   }
 
-  const execution = engine.execute(parsed.actions);
+  const assistantActions = parsed.actions.filter((action) => action.type === "help" || action.type === "status");
+  const drawingActions = parsed.actions.filter((action) => action.type !== "help" && action.type !== "status");
+
+  for (const action of assistantActions) {
+    handleAssistantAction(action);
+  }
+
+  if (!drawingActions.length) {
+    return;
+  }
+
+  const execution = engine.execute(drawingActions);
   parserContext = {
     ...parserContext,
     color: execution.state.color,
@@ -83,6 +94,20 @@ function handleTranscript(detail) {
     logEvent(result.message, result.ok ? "info" : "warn");
   }
   feedback.speak(summarizeExecution(execution.results));
+}
+
+function handleAssistantAction(action) {
+  if (action.type === "help") {
+    const message = "支持画圆形、矩形、星星、箭头、文字，也可以设置颜色、线宽、位置、背景，支持移动最近图形、删除、撤销、重做、清空和保存。";
+    logEvent(message);
+    feedback.speak(message);
+  }
+  if (action.type === "status") {
+    const state = engine.state;
+    const message = `当前画笔颜色 ${state.color}，线宽 ${state.strokeWidth}，动作数量 ${engine.actionCount}。`;
+    logEvent(message);
+    feedback.speak(message);
+  }
 }
 
 function updateStatus({ state, message }) {

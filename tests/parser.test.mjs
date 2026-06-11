@@ -36,6 +36,14 @@ const cases = [
   {
     text: "删除最近图形",
     expected: { type: "delete", target: "last" }
+  },
+  {
+    text: "帮助",
+    expected: { type: "help" }
+  },
+  {
+    text: "当前状态",
+    expected: { type: "status" }
   }
 ];
 

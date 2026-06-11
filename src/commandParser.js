@@ -128,6 +128,12 @@ function buildResult(originalText, actions, warnings) {
 }
 
 function parseSegment(segment, context) {
+  if (hasAny(segment, ["帮助", "怎么用", "有哪些指令", "支持什么", "help"])) {
+    return { action: { type: "help" } };
+  }
+  if (hasAny(segment, ["当前状态", "状态", "画笔状态", "现在状态", "status"])) {
+    return { action: { type: "status" } };
+  }
   if (hasAny(segment, ["撤销", "退回", "上一步", "undo"])) {
     return { action: { type: "undo" } };
   }
@@ -446,6 +452,8 @@ function applyActionToContext(action, context) {
 }
 
 export function describeAction(action) {
+  if (action.type === "help") return "播报支持的语音指令";
+  if (action.type === "status") return "播报当前画布状态";
   if (action.type === "undo") return "撤销上一步";
   if (action.type === "redo") return "恢复下一步";
   if (action.type === "clear") return "清空画布";
