@@ -31,6 +31,10 @@
    - 添加 `README.md`、`docs/design.md`、`docs/submission-checklist.md`、PR 模板。
    - 验证方式：README 包含运行方式、测试方式、依赖说明和 demo 视频建议；设计文档包含计划支持、最终实现、未完成原因。
 
+7. CI 与提交前自检
+   - 添加 `npm run check` 和 GitHub Actions。
+   - 验证方式：本地运行 `npm run check`，上传 GitHub 后查看 CI 是否通过。
+
 ## Commit 建议
 
 - 每个 PR 至少包含 1 到 3 个小 commit。

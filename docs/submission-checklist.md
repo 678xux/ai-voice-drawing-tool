@@ -75,9 +75,10 @@ Demo 视频链接占位：
 ## 5. 提交前命令
 
 ```bash
+npm run check
 npm test
 git status --short
 git log --oneline --max-count=10
 ```
 
-确认测试通过、工作树干净、提交历史分布合理后再提交比赛材料。
+确认自检通过、工作树干净、提交历史分布合理后再提交比赛材料。上传 GitHub 后，也要确认 Actions 中的 CI 通过。
