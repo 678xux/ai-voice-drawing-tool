@@ -183,6 +183,19 @@ function parseSegment(segment, context) {
     };
   }
 
+  if (mentionsLastElement(segment) && (color || fill || strokeWidth || size)) {
+    return {
+      action: {
+        type: "restyle",
+        target: "last",
+        color,
+        fill,
+        strokeWidth,
+        size
+      }
+    };
+  }
+
   if (hasAny(segment, ["背景", "底色", "画布颜色", "background"])) {
     return {
       action: {
@@ -416,6 +429,10 @@ function isStyleOnly(text) {
   return hasAny(text, ["换成", "改成", "设置", "调整", "线宽", "画笔", "笔触", "颜色", "style"]);
 }
 
+function mentionsLastElement(text) {
+  return hasAny(text, ["最近", "上一个", "上一", "刚才", "最后", "last"]);
+}
+
 function parseQuotedText(text) {
   const quoted = text.match(/["'](.+?)["']/);
   if (quoted) {
@@ -468,6 +485,7 @@ export function describeAction(action) {
   if (action.type === "export") return "导出当前作品";
   if (action.type === "delete") return "删除最近绘制的图形";
   if (action.type === "move") return `移动最近图形到 ${action.position || "指定坐标"}`;
+  if (action.type === "restyle") return "修改最近图形样式";
   if (action.type === "background") return `设置背景为 ${action.color}`;
   if (action.type === "style") {
     const parts = [

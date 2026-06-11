@@ -65,6 +65,12 @@ result = engine.execute([{ type: "move", target: "last", position: "bottom-right
 assert.equal(result.results[0].ok, true);
 assert.equal(engine.elements[0].position, "bottom-right");
 
+result = engine.execute([{ type: "restyle", target: "last", color: "#1f6feb", size: "small", strokeWidth: 12 }]);
+assert.equal(result.results[0].ok, true);
+assert.equal(engine.elements[0].color, "#1f6feb");
+assert.equal(engine.elements[0].size, "small");
+assert.equal(engine.elements[0].strokeWidth, 12);
+
 result = engine.execute([{ type: "delete", target: "last" }]);
 assert.equal(result.results[0].ok, true);
 assert.equal(engine.elements.length, 0);

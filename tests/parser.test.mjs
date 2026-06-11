@@ -52,6 +52,18 @@ const cases = [
   {
     text: "取消",
     expected: { type: "cancel" }
+  },
+  {
+    text: "把最近图形改成红色",
+    expected: { type: "restyle", target: "last", color: "#e53935" }
+  },
+  {
+    text: "把最近图形放大",
+    expected: { type: "restyle", target: "last", size: "large" }
+  },
+  {
+    text: "最近图形线宽为十二",
+    expected: { type: "restyle", target: "last", strokeWidth: 12 }
   }
 ];
 

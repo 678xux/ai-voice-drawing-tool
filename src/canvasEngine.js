@@ -88,6 +88,9 @@ export class CanvasEngine {
     if (action.type === "move") {
       return this.moveLastElement(action);
     }
+    if (action.type === "restyle") {
+      return this.restyleLastElement(action);
+    }
     if (action.type === "draw") {
       this.snapshot();
       const element = this.materializeDrawAction(action);
@@ -202,6 +205,23 @@ export class CanvasEngine {
     this.redoStack = [];
     this.actionCount += 1;
     return { ok: true, message: "已移动最近图形" };
+  }
+
+  restyleLastElement(action) {
+    if (!this.elements.length) {
+      return { ok: false, message: "没有可修改图形" };
+    }
+    this.snapshot();
+    const element = this.elements[this.elements.length - 1];
+    for (const key of ["color", "fill", "strokeWidth", "size"]) {
+      if (action[key]) {
+        element[key] = action[key];
+      }
+    }
+    this.renderScene();
+    this.redoStack = [];
+    this.actionCount += 1;
+    return { ok: true, message: "已修改最近图形样式" };
   }
 
   materializeDrawAction(action) {
