@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { parseVoiceCommand, splitComplexCommand } from "../src/commandParser.js";
+
+const cases = [
+  {
+    text: "画一个红色大圆在左上角",
+    expected: { type: "draw", shape: "circle", color: "#e53935", size: "large", position: "top-left" }
+  },
+  {
+    text: "设置线宽为12 然后画一个蓝色箭头从左下到右上",
+    expectedActions: ["style", "draw"],
+    expectedShape: "arrow"
+  },
+  {
+    text: "设置线宽为十二 然后画一个蓝色箭头从左下到右上",
+    expectedActions: ["style", "draw"],
+    expectedShape: "arrow",
+    expectedStrokeWidth: 12
+  },
+  {
+    text: "写上比赛冠军",
+    expected: { type: "draw", shape: "text", text: "比赛冠军" }
+  },
+  {
+    text: "清空画布",
+    expected: { type: "clear" }
+  },
+  {
+    text: "背景换成黄色",
+    expected: { type: "background", color: "#f2c94c" }
+  },
+  {
+    text: "把最近的图形移动到右下角",
+    expected: { type: "move", position: "bottom-right" }
+  },
+  {
+    text: "删除最近图形",
+    expected: { type: "delete", target: "last" }
+  }
+];
+
+assert.deepEqual(splitComplexCommand("画圆，然后画星星，再保存"), ["画圆", "画星星", "保存"]);
+
+for (const item of cases) {
+  const result = parseVoiceCommand(item.text);
+  assert.equal(result.warnings.length, 0, `${item.text} should not warn`);
+  if (item.expectedActions) {
+    assert.deepEqual(result.actions.map((action) => action.type), item.expectedActions);
+    assert.equal(result.actions.at(-1).shape, item.expectedShape);
+    if (item.expectedStrokeWidth) {
+      assert.equal(result.actions[0].strokeWidth, item.expectedStrokeWidth);
+    }
+  } else {
+    for (const [key, value] of Object.entries(item.expected)) {
+      assert.equal(result.actions[0][key], value, `${item.text} ${key}`);
+    }
+  }
+}
+
+const unknown = parseVoiceCommand("给我来点抽象感觉");
+assert.equal(unknown.actions.length, 0);
+assert.equal(unknown.warnings.length, 1);
+
+console.log("parser tests passed");
