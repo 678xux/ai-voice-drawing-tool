@@ -8,6 +8,7 @@
 - [ ] 没有最后一天一次性导入全部代码。
 - [ ] PR 描述包含标题、功能描述、实现思路、测试方式。
 - [ ] README 已列明原创部分和依赖。
+- [ ] `docs/originality-and-dependencies.md` 已说明原创范围、运行时依赖和测试依赖。
 
 ## 2. README
 

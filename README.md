@@ -101,6 +101,8 @@ npm run check
 
 开发/运行使用 Node.js 启动本地静态服务；测试使用 Node.js 内置 `assert`。
 
+更完整说明见 [docs/originality-and-dependencies.md](docs/originality-and-dependencies.md)。
+
 ## 比赛流程建议
 
 本仓库已包含 `.github/PULL_REQUEST_TEMPLATE.md` 和 `docs/development-plan.md`，用于后续按小 PR 方式提交开发过程。请避免最后一天一次性导入全部代码。

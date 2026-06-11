@@ -28,7 +28,7 @@
    - 验证方式：说出组合指令后，页面展示拆解结果并执行绘图。
 
 6. 文档与比赛提交物
-   - 添加 `README.md`、`docs/design.md`、`docs/submission-checklist.md`、PR 模板。
+   - 添加 `README.md`、`docs/design.md`、`docs/originality-and-dependencies.md`、`docs/submission-checklist.md`、PR 模板。
    - 验证方式：README 包含运行方式、测试方式、依赖说明和 demo 视频建议；设计文档包含计划支持、最终实现、未完成原因。
 
 7. CI 与提交前自检
