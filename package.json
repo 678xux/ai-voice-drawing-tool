@@ -1,0 +1,10 @@
+{
+  "name": "ai-voice-drawing-tool",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node tests/parser.test.mjs && node tests/engine.test.mjs"
+  }
+}

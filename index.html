@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Voice Drawing Tool</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="canvas-zone" aria-label="voice drawing canvas">
+        <canvas id="drawingCanvas" width="1280" height="820"></canvas>
+        <div class="floating-status" id="liveStatus">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusText">初始化语音引擎</span>
+        </div>
+      </section>
+
+      <aside class="control-panel" aria-label="voice execution state">
+        <div class="brand-row">
+          <div class="mark" aria-hidden="true"></div>
+          <div>
+            <h1>Vocal Canvas</h1>
+            <p>AI 语音绘图工具</p>
+          </div>
+        </div>
+
+        <section class="panel-section">
+          <h2>识别内容</h2>
+          <p id="transcript" class="transcript">等待语音输入</p>
+        </section>
+
+        <section class="panel-section">
+          <h2>执行计划</h2>
+          <ol id="planList" class="plan-list"></ol>
+        </section>
+
+        <section class="panel-section metrics-grid">
+          <div>
+            <span>延迟</span>
+            <strong id="latency">-- ms</strong>
+          </div>
+          <div>
+            <span>动作</span>
+            <strong id="actionCount">0</strong>
+          </div>
+          <div>
+            <span>状态</span>
+            <strong id="modeLabel">监听</strong>
+          </div>
+          <div>
+            <span>画笔</span>
+            <strong id="brushLabel">#1f6feb / 8</strong>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2>事件流</h2>
+          <ul id="eventLog" class="event-log"></ul>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
