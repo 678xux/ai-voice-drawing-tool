@@ -117,8 +117,9 @@ assert.equal(house.actions[0].shape, "rectangle");
 assert.equal(house.actions[1].shape, "triangle");
 
 const sun = parseVoiceCommand("画太阳");
-assert.equal(sun.actions.length, 5);
+assert.equal(sun.actions.length, 9);
 assert.equal(sun.actions[0].shape, "circle");
 assert.equal(sun.actions.slice(1).every((action) => action.shape === "line"), true);
+assert.equal(sun.actions.slice(1).every((action) => action.path.fromPoint && action.path.toPoint), true);
 
 console.log("parser tests passed");

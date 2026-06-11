@@ -92,4 +92,16 @@ assert.equal(result.results.length, 3);
 assert.equal(engine.elements.length, 3);
 assert.equal(engine.elements[1].coordinates.x, 640);
 
+result = engine.execute([
+  {
+    type: "draw",
+    shape: "line",
+    color: "#f2994a",
+    strokeWidth: 9,
+    path: { fromPoint: { x: 640, y: 250 }, toPoint: { x: 640, y: 190 } }
+  }
+]);
+assert.equal(result.results[0].ok, true);
+assert.equal(engine.elements.at(-1).path.fromPoint.y, 250);
+
 console.log("engine tests passed");

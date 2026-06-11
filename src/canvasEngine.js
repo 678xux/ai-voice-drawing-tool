@@ -391,6 +391,18 @@ export class CanvasEngine {
 
   resolvePath(action) {
     if (action.path) {
+      if (action.path.fromPoint && action.path.toPoint) {
+        return {
+          from: {
+            x: clamp(action.path.fromPoint.x, 0, this.canvas.width),
+            y: clamp(action.path.fromPoint.y, 0, this.canvas.height)
+          },
+          to: {
+            x: clamp(action.path.toPoint.x, 0, this.canvas.width),
+            y: clamp(action.path.toPoint.y, 0, this.canvas.height)
+          }
+        };
+      }
       return {
         from: this.pointFromPosition(action.path.from || "left"),
         to: this.pointFromPosition(action.path.to || "right")

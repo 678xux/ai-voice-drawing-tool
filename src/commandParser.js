@@ -335,20 +335,37 @@ function parseCompositeDrawing(text, style) {
   }
 
   if (hasAny(text, ["太阳", "日头", "sun"])) {
+    const rays = sunRayTemplates();
     return {
       type: "composite",
       name: "sun",
       actions: [
         drawTemplate("circle", { x: 640, y: 410 }, { color: style.color || "#f2c94c", fill: style.fill || "#f2c94c", strokeWidth: style.strokeWidth, size: "large", dimensions: { radius: 92 } }),
-        drawTemplate("line", undefined, { color: "#f2994a", strokeWidth: 10, path: { from: "top", to: "bottom" } }),
-        drawTemplate("line", undefined, { color: "#f2994a", strokeWidth: 10, path: { from: "left", to: "right" } }),
-        drawTemplate("line", undefined, { color: "#f2994a", strokeWidth: 10, path: { from: "top-left", to: "bottom-right" } }),
-        drawTemplate("line", undefined, { color: "#f2994a", strokeWidth: 10, path: { from: "bottom-left", to: "top-right" } })
+        ...rays.map((path) => drawTemplate("line", undefined, { color: "#f2994a", strokeWidth: 9, path }))
       ]
     };
   }
 
   return undefined;
+}
+
+function sunRayTemplates() {
+  const center = { x: 640, y: 410 };
+  const inner = 132;
+  const outer = 178;
+  return Array.from({ length: 8 }, (_, index) => {
+    const angle = (Math.PI * 2 * index) / 8;
+    return {
+      fromPoint: {
+        x: Math.round(center.x + Math.cos(angle) * inner),
+        y: Math.round(center.y + Math.sin(angle) * inner)
+      },
+      toPoint: {
+        x: Math.round(center.x + Math.cos(angle) * outer),
+        y: Math.round(center.y + Math.sin(angle) * outer)
+      }
+    };
+  });
 }
 
 function drawTemplate(shape, coordinates, overrides = {}) {
