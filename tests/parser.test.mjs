@@ -44,6 +44,14 @@ const cases = [
   {
     text: "当前状态",
     expected: { type: "status" }
+  },
+  {
+    text: "确认清空",
+    expected: { type: "confirm" }
+  },
+  {
+    text: "取消",
+    expected: { type: "cancel" }
   }
 ];
 

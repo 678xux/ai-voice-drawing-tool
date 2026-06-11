@@ -128,6 +128,12 @@ function buildResult(originalText, actions, warnings) {
 }
 
 function parseSegment(segment, context) {
+  if (hasAny(segment, ["确认", "确认清空", "确定", "执行", "confirm"])) {
+    return { action: { type: "confirm" } };
+  }
+  if (hasAny(segment, ["取消", "不用了", "不要", "cancel"])) {
+    return { action: { type: "cancel" } };
+  }
   if (hasAny(segment, ["帮助", "怎么用", "有哪些指令", "支持什么", "help"])) {
     return { action: { type: "help" } };
   }
@@ -452,6 +458,8 @@ function applyActionToContext(action, context) {
 }
 
 export function describeAction(action) {
+  if (action.type === "confirm") return "确认执行待确认操作";
+  if (action.type === "cancel") return "取消待确认操作";
   if (action.type === "help") return "播报支持的语音指令";
   if (action.type === "status") return "播报当前画布状态";
   if (action.type === "undo") return "撤销上一步";

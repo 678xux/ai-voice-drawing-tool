@@ -18,6 +18,7 @@ const engine = new CanvasEngine(canvas);
 const voice = new VoiceController({ lang: "zh-CN", continuous: true });
 const feedback = new SpeechFeedback({ lang: "zh-CN" });
 let parserContext = { ...DEFAULT_CONTEXT };
+let pendingConfirmation = null;
 
 renderPlan(["加载语音识别服务"]);
 logEvent("应用已启动，等待浏览器麦克风权限。");
@@ -62,8 +63,8 @@ function handleTranscript(detail) {
     return;
   }
 
-  const assistantActions = parsed.actions.filter((action) => action.type === "help" || action.type === "status");
-  const drawingActions = parsed.actions.filter((action) => action.type !== "help" && action.type !== "status");
+  const assistantActions = parsed.actions.filter(isAssistantAction);
+  const drawingActions = parsed.actions.filter((action) => !isAssistantAction(action));
 
   for (const action of assistantActions) {
     handleAssistantAction(action);
@@ -73,7 +74,27 @@ function handleTranscript(detail) {
     return;
   }
 
-  const execution = engine.execute(drawingActions);
+  const executableActions = [];
+  for (const action of drawingActions) {
+    if (action.type === "clear") {
+      pendingConfirmation = {
+        label: "清空画布",
+        actions: [action]
+      };
+      const message = "清空画布会删除当前作品。请说确认清空，或说取消。";
+      renderPlan([message]);
+      logEvent(message, "warn");
+      feedback.speak(message);
+    } else {
+      executableActions.push(action);
+    }
+  }
+
+  if (!executableActions.length) {
+    return;
+  }
+
+  const execution = engine.execute(executableActions);
   parserContext = {
     ...parserContext,
     color: execution.state.color,
@@ -96,7 +117,56 @@ function handleTranscript(detail) {
   feedback.speak(summarizeExecution(execution.results));
 }
 
+function isAssistantAction(action) {
+  return ["help", "status", "confirm", "cancel"].includes(action.type);
+}
+
 function handleAssistantAction(action) {
+  if (action.type === "confirm") {
+    if (!pendingConfirmation) {
+      const message = "当前没有等待确认的操作。";
+      logEvent(message, "warn");
+      feedback.speak(message);
+      return;
+    }
+    const confirmed = pendingConfirmation;
+    pendingConfirmation = null;
+    const execution = engine.execute(confirmed.actions);
+    renderPlan([`已确认：${confirmed.label}`]);
+    for (const result of execution.results) {
+      logEvent(result.message, result.ok ? "info" : "warn");
+    }
+    parserContext = {
+      ...parserContext,
+      color: execution.state.color,
+      fill: execution.state.fill,
+      strokeWidth: execution.state.strokeWidth,
+      size: execution.state.size,
+      position: execution.state.position
+    };
+    latencyEl.textContent = `${execution.durationMs} ms`;
+    actionCountEl.textContent = String(execution.actionCount);
+    brushLabel.textContent = `${execution.state.color} / ${execution.state.strokeWidth}`;
+    feedback.speak(`已确认${confirmed.label}`);
+    return;
+  }
+
+  if (action.type === "cancel") {
+    if (!pendingConfirmation) {
+      const message = "当前没有等待取消的操作。";
+      logEvent(message, "warn");
+      feedback.speak(message);
+      return;
+    }
+    const cancelled = pendingConfirmation;
+    pendingConfirmation = null;
+    const message = `已取消：${cancelled.label}`;
+    renderPlan([message]);
+    logEvent(message);
+    feedback.speak(message);
+    return;
+  }
+
   if (action.type === "help") {
     const message = "支持画圆形、矩形、星星、箭头、文字，也可以设置颜色、线宽、位置、背景，支持移动最近图形、删除、撤销、重做、清空和保存。";
     logEvent(message);
