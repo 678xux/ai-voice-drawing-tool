@@ -1,5 +1,5 @@
 import { CanvasEngine } from "./canvasEngine.js";
-import { DEFAULT_CONTEXT, parseVoiceCommand } from "./commandParser.js";
+import { DEFAULT_CONTEXT, parseVoiceCommand, parseVoiceCommandCandidates } from "./commandParser.js";
 import { SpeechFeedback } from "./speechFeedback.js";
 import { VoiceController } from "./voiceController.js";
 
@@ -61,7 +61,11 @@ function handleTranscript(detail) {
     return;
   }
 
-  const parsed = parseVoiceCommand(detail.final, parserContext);
+  const candidates = [detail.final, ...(detail.alternatives || [])];
+  const parsed = parseVoiceCommandCandidates(candidates, parserContext);
+  if (parsed.usedAlternative) {
+    logEvent(`已采用更可信的候选识别：“${parsed.selectedText}”`);
+  }
   renderPlan(parsed.plan.length ? parsed.plan : parsed.warnings);
 
   for (const warning of parsed.warnings) {
@@ -289,6 +293,7 @@ function summarizeExecution(results) {
 
 window.__voiceDrawingApp = {
   parseVoiceCommand,
+  parseVoiceCommandCandidates,
   engine,
   run(text) {
     handleTranscript({

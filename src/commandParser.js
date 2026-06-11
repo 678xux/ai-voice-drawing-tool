@@ -93,6 +93,24 @@ const COMPOSITE_TARGETS = {
   "bottom-right": { x: 950, y: 590 }
 };
 
+const ACTION_SCORES = {
+  draw: 30,
+  move: 24,
+  restyle: 22,
+  delete: 20,
+  undo: 18,
+  redo: 18,
+  background: 16,
+  export: 16,
+  clear: 14,
+  style: 8,
+  help: 6,
+  status: 6,
+  demo: 6,
+  confirm: 4,
+  cancel: 4
+};
+
 export const DEFAULT_CONTEXT = Object.freeze({
   color: "#1f6feb",
   fill: "transparent",
@@ -132,6 +150,33 @@ export function parseVoiceCommand(transcript, context = DEFAULT_CONTEXT) {
   }
 
   return buildResult(transcript, actions, warnings);
+}
+
+export function parseVoiceCommandCandidates(transcripts, context = DEFAULT_CONTEXT) {
+  const candidates = [...new Set(toArray(transcripts).map(normalizeText).filter(Boolean))].slice(0, 5);
+  if (!candidates.length) {
+    return parseVoiceCommand("", context);
+  }
+
+  const parsedCandidates = candidates.map((text, index) => ({
+    text,
+    index,
+    result: parseVoiceCommand(text, context)
+  }));
+
+  const best = parsedCandidates.reduce((currentBest, candidate) => {
+    const currentScore = scoreParseResult(currentBest.result, currentBest.index);
+    const candidateScore = scoreParseResult(candidate.result, candidate.index);
+    return candidateScore > currentScore ? candidate : currentBest;
+  });
+
+  return {
+    ...best.result,
+    requestedText: candidates[0],
+    selectedText: best.text,
+    usedAlternative: best.index > 0,
+    candidateCount: candidates.length
+  };
 }
 
 export function splitComplexCommand(text) {
@@ -477,6 +522,21 @@ function normalizeText(value) {
     .replace(/\s+/g, " ")
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'");
+}
+
+function toArray(value) {
+  return Array.isArray(value) ? value : [value];
+}
+
+function scoreParseResult(result, index) {
+  const actionScoreTotal = result.actions.reduce((total, action) => total + scoreAction(action), 0);
+  const warningPenalty = result.warnings.length * 8;
+  const orderPenalty = index * 0.5;
+  return actionScoreTotal - warningPenalty - orderPenalty;
+}
+
+function scoreAction(action) {
+  return ACTION_SCORES[action.type] || 0;
 }
 
 function hasAny(text, words) {

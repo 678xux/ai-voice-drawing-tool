@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { CanvasEngine } from "../src/canvasEngine.js";
-import { parseVoiceCommand } from "../src/commandParser.js";
+import { parseVoiceCommand, parseVoiceCommandCandidates } from "../src/commandParser.js";
 import { MockCanvas } from "./helpers/mockCanvas.mjs";
 
 const engine = new CanvasEngine(new MockCanvas());
@@ -38,5 +38,13 @@ assert.equal(engine.elements.some((element) => element.shape === "arrow" && elem
 assert.equal(engine.elements.at(-1).shape, "text");
 assert.equal(engine.elements.at(-1).color, "#e53935");
 assert.equal(engine.actionCount >= commands.length, true);
+
+const candidateEngine = new CanvasEngine(new MockCanvas());
+const corrected = parseVoiceCommandCandidates(["画一个蓝色元", "画一个蓝色圆"]);
+assert.equal(corrected.usedAlternative, true);
+candidateEngine.execute(corrected.actions);
+assert.equal(candidateEngine.elements.length, 1);
+assert.equal(candidateEngine.elements[0].shape, "circle");
+assert.equal(candidateEngine.elements[0].color, "#1f6feb");
 
 console.log("workflow tests passed");

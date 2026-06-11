@@ -7,7 +7,7 @@
 | 比赛要求 | 当前实现证据 | 验证证据 |
 | --- | --- | --- |
 | 用户不能使用鼠标或键盘，仅通过语音指令完成绘图创作 | `src/voiceController.js` 负责连续语音监听；`src/app.js` 接收语音识别结果并驱动绘图、编辑、帮助、状态、清空确认和导出流程；README 的“示例口令”列出完整语音操作路径。 | 启动 `npm start` 后访问 `http://127.0.0.1:4173`，允许麦克风权限，按 README 示例口令完成绘图与编辑。 |
-| 指令理解准确性与容错性 | `src/commandParser.js` 对语音文本做标准化、连接词拆分、颜色/形状/位置/尺寸/线宽槽位提取；未知片段会生成 warning，不会误执行。`src/speechFeedback.js` 会播报理解失败和执行结果。 | `tests/parser.test.mjs` 覆盖基础绘图、样式、未知指令、确认/取消、帮助/状态、重复绘图、组合模板。 |
+| 指令理解准确性与容错性 | `src/commandParser.js` 对语音文本做标准化、识别候选择优、连接词拆分、颜色/形状/位置/尺寸/线宽槽位提取；未知片段会生成 warning，不会误执行。`src/speechFeedback.js` 会播报理解失败和执行结果。 | `tests/parser.test.mjs` 覆盖基础绘图、样式、未知指令、候选识别纠错、确认/取消、帮助/状态、重复绘图、组合模板。 |
 | 语音到绘图操作的响应延迟 | 语音识别返回文本后，解析和 Canvas 绘制均在本地完成；`src/app.js` 在界面中展示延迟指标，便于演示时直接观察。语音播报为异步反馈，不阻塞绘图链路。 | 本地运行应用后，右侧状态面板会显示每次语音指令的响应延迟；`tests/workflow.test.mjs` 验证语音命令到画布动作的执行链路。 |
 | 复杂指令拆解与执行能力 | `src/commandParser.js` 支持“然后、接着、再、同时、以及”等连接词拆分；支持“画三个蓝色圆”等数量型指令；支持“画一棵树、画一座房子、画太阳”等组合模板，并可按位置词放置。 | `tests/parser.test.mjs` 验证重复绘图、树/房子/太阳模板和位置化组合图形；`tests/workflow.test.mjs` 验证复杂语音流程执行后画布元素存在。 |
 | 实现应用 | 浏览器静态应用由 `index.html`、`src/app.js`、`src/canvasEngine.js`、`src/commandParser.js`、`src/voiceController.js`、`src/speechFeedback.js`、`src/styles.css` 构成。 | `npm start` 启动本地服务；浏览器访问本地页面即可运行。 |

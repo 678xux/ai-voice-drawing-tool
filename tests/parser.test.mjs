@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { parseVoiceCommand, splitComplexCommand } from "../src/commandParser.js";
+import { parseVoiceCommand, parseVoiceCommandCandidates, splitComplexCommand } from "../src/commandParser.js";
 
 const cases = [
   {
@@ -92,6 +92,17 @@ for (const item of cases) {
 const unknown = parseVoiceCommand("给我来点抽象感觉");
 assert.equal(unknown.actions.length, 0);
 assert.equal(unknown.warnings.length, 1);
+
+const correctedCandidate = parseVoiceCommandCandidates(["画一个蓝色元", "画一个蓝色圆"]);
+assert.equal(correctedCandidate.usedAlternative, true);
+assert.equal(correctedCandidate.selectedText, "画一个蓝色圆");
+assert.equal(correctedCandidate.actions[0].shape, "circle");
+assert.equal(correctedCandidate.warnings.length, 0);
+
+const directCandidate = parseVoiceCommandCandidates(["画一个红色圆", "画一个红色园"]);
+assert.equal(directCandidate.usedAlternative, false);
+assert.equal(directCandidate.selectedText, "画一个红色圆");
+assert.equal(directCandidate.actions[0].color, "#e53935");
 
 const repeatedCircles = parseVoiceCommand("画三个蓝色圆");
 assert.equal(repeatedCircles.actions.length, 3);
