@@ -11,6 +11,7 @@
 - [ ] README 已列明原创部分和依赖。
 - [ ] `docs/originality-and-dependencies.md` 已说明原创范围、运行时依赖和测试依赖。
 - [ ] `docs/acceptance-report.md` 已逐条映射比赛要求、实现证据和验证方式。
+- [ ] `docs/final-submission-guide.md` 已列明最终提交步骤和外部待办。
 
 ## 2. README
 

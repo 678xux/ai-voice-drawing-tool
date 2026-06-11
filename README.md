@@ -22,6 +22,8 @@ http://127.0.0.1:4173
 
 设计文档源码见 [docs/design.md](docs/design.md)，可直接提交的 Word 版见 [docs/voice-drawing-design.docx](docs/voice-drawing-design.docx)。
 
+最终提交步骤见 [docs/final-submission-guide.md](docs/final-submission-guide.md)。
+
 ## 测试方式
 
 ```bash
@@ -105,6 +107,7 @@ npm run check
     ├── design.md
     ├── deployment.md
     ├── development-plan.md
+    ├── final-submission-guide.md
     ├── originality-and-dependencies.md
     ├── submission-checklist.md
     └── voice-drawing-design.docx
