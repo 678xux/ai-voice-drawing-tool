@@ -106,4 +106,19 @@ const triangle = parseVoiceCommand("画一个三角形");
 assert.equal(triangle.actions.length, 1);
 assert.equal(triangle.actions[0].shape, "triangle");
 
+const tree = parseVoiceCommand("画一棵树");
+assert.equal(tree.actions.length, 4);
+assert.equal(tree.actions.every((action) => action.type === "draw"), true);
+assert.equal(tree.actions.every((action) => action.parentComposite === "tree"), true);
+
+const house = parseVoiceCommand("画一座房子");
+assert.equal(house.actions.length, 5);
+assert.equal(house.actions[0].shape, "rectangle");
+assert.equal(house.actions[1].shape, "triangle");
+
+const sun = parseVoiceCommand("画太阳");
+assert.equal(sun.actions.length, 5);
+assert.equal(sun.actions[0].shape, "circle");
+assert.equal(sun.actions.slice(1).every((action) => action.shape === "line"), true);
+
 console.log("parser tests passed");

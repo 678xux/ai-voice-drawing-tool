@@ -166,6 +166,16 @@ function parseSegment(segment, context) {
   const effectivePosition = position ?? context.position;
   const explicitCoordinates = parseCoordinates(segment);
 
+  const composite = parseCompositeDrawing(segment, {
+    color: color ?? context.color,
+    fill,
+    strokeWidth: effectiveStrokeWidth,
+    size: effectiveSize
+  });
+  if (composite) {
+    return { action: composite };
+  }
+
   if (hasAny(segment, ["删除", "删掉", "移除", "去掉", "delete", "remove"])) {
     return {
       action: {
@@ -277,6 +287,12 @@ function parseSegment(segment, context) {
 }
 
 function expandAction(action) {
+  if (action.type === "composite") {
+    return action.actions.map((childAction) => ({
+      ...cloneAction(childAction),
+      parentComposite: action.name
+    }));
+  }
   if (action.type !== "draw" || !action.repeat || action.repeat <= 1 || action.coordinates) {
     return [action];
   }
@@ -288,6 +304,66 @@ function expandAction(action) {
     batchIndex: index + 1,
     batchTotal: count
   }));
+}
+
+function parseCompositeDrawing(text, style) {
+  if (hasAny(text, ["树", "树木", "一棵树", "tree"])) {
+    return {
+      type: "composite",
+      name: "tree",
+      actions: [
+        drawTemplate("rectangle", { x: 640, y: 540 }, { color: "#8b5e3c", fill: "#8b5e3c", strokeWidth: 4, size: "small", dimensions: { width: 88, height: 190 } }),
+        drawTemplate("circle", { x: 640, y: 365 }, { color: style.color || "#1f9d55", fill: style.fill || "#1f9d55", strokeWidth: style.strokeWidth, size: "large", dimensions: { radius: 118 } }),
+        drawTemplate("circle", { x: 535, y: 425 }, { color: style.color || "#1f9d55", fill: style.fill || "#1f9d55", strokeWidth: style.strokeWidth, size: "medium", dimensions: { radius: 82 } }),
+        drawTemplate("circle", { x: 745, y: 425 }, { color: style.color || "#1f9d55", fill: style.fill || "#1f9d55", strokeWidth: style.strokeWidth, size: "medium", dimensions: { radius: 82 } })
+      ]
+    };
+  }
+
+  if (hasAny(text, ["房子", "房屋", "小屋", "house"])) {
+    return {
+      type: "composite",
+      name: "house",
+      actions: [
+        drawTemplate("rectangle", { x: 640, y: 510 }, { color: style.color || "#1f6feb", fill: "#d9f0ec", strokeWidth: style.strokeWidth, size: "large", dimensions: { width: 330, height: 220 } }),
+        drawTemplate("triangle", { x: 640, y: 330 }, { color: "#d95f43", fill: "#d95f43", strokeWidth: 6, size: "large", dimensions: { side: 380 } }),
+        drawTemplate("rectangle", { x: 640, y: 570 }, { color: "#8b5e3c", fill: "#8b5e3c", strokeWidth: 4, size: "small", dimensions: { width: 76, height: 120 } }),
+        drawTemplate("square", { x: 545, y: 495 }, { color: "#0f766e", fill: "#ffffff", strokeWidth: 5, size: "small", dimensions: { side: 62 } }),
+        drawTemplate("square", { x: 735, y: 495 }, { color: "#0f766e", fill: "#ffffff", strokeWidth: 5, size: "small", dimensions: { side: 62 } })
+      ]
+    };
+  }
+
+  if (hasAny(text, ["太阳", "日头", "sun"])) {
+    return {
+      type: "composite",
+      name: "sun",
+      actions: [
+        drawTemplate("circle", { x: 640, y: 410 }, { color: style.color || "#f2c94c", fill: style.fill || "#f2c94c", strokeWidth: style.strokeWidth, size: "large", dimensions: { radius: 92 } }),
+        drawTemplate("line", undefined, { color: "#f2994a", strokeWidth: 10, path: { from: "top", to: "bottom" } }),
+        drawTemplate("line", undefined, { color: "#f2994a", strokeWidth: 10, path: { from: "left", to: "right" } }),
+        drawTemplate("line", undefined, { color: "#f2994a", strokeWidth: 10, path: { from: "top-left", to: "bottom-right" } }),
+        drawTemplate("line", undefined, { color: "#f2994a", strokeWidth: 10, path: { from: "bottom-left", to: "top-right" } })
+      ]
+    };
+  }
+
+  return undefined;
+}
+
+function drawTemplate(shape, coordinates, overrides = {}) {
+  return {
+    type: "draw",
+    shape,
+    color: overrides.color || DEFAULT_CONTEXT.color,
+    fill: overrides.fill,
+    strokeWidth: overrides.strokeWidth || DEFAULT_CONTEXT.strokeWidth,
+    size: overrides.size || DEFAULT_CONTEXT.size,
+    position: overrides.position || DEFAULT_CONTEXT.position,
+    coordinates,
+    dimensions: overrides.dimensions || {},
+    path: overrides.path
+  };
 }
 
 function autoLayoutPoints(count) {
