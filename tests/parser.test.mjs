@@ -89,4 +89,21 @@ const unknown = parseVoiceCommand("给我来点抽象感觉");
 assert.equal(unknown.actions.length, 0);
 assert.equal(unknown.warnings.length, 1);
 
+const repeatedCircles = parseVoiceCommand("画三个蓝色圆");
+assert.equal(repeatedCircles.actions.length, 3);
+assert.equal(repeatedCircles.actions.every((action) => action.type === "draw" && action.shape === "circle"), true);
+assert.equal(repeatedCircles.actions.every((action) => action.color === "#1f6feb"), true);
+assert.equal(repeatedCircles.actions.every((action) => action.coordinates), true);
+
+const repeatedStars = parseVoiceCommand("画5个黄色星星");
+assert.equal(repeatedStars.actions.length, 5);
+assert.equal(repeatedStars.actions.at(-1).batchTotal, 5);
+
+const cappedShapes = parseVoiceCommand("画二十个圆");
+assert.equal(cappedShapes.actions.length, 8);
+
+const triangle = parseVoiceCommand("画一个三角形");
+assert.equal(triangle.actions.length, 1);
+assert.equal(triangle.actions[0].shape, "triangle");
+
 console.log("parser tests passed");

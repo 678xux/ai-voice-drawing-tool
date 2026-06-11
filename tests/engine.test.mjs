@@ -83,4 +83,13 @@ result = engine.execute([{ type: "redo" }]);
 assert.equal(result.results[0].ok, true);
 assert.equal(engine.elements.length, 0);
 
+result = engine.execute([
+  { type: "draw", shape: "circle", coordinates: { x: 360, y: 300 }, color: "#1f6feb", strokeWidth: 8, size: "small" },
+  { type: "draw", shape: "circle", coordinates: { x: 640, y: 300 }, color: "#1f6feb", strokeWidth: 8, size: "small" },
+  { type: "draw", shape: "circle", coordinates: { x: 920, y: 300 }, color: "#1f6feb", strokeWidth: 8, size: "small" }
+]);
+assert.equal(result.results.length, 3);
+assert.equal(engine.elements.length, 3);
+assert.equal(engine.elements[1].coordinates.x, 640);
+
 console.log("engine tests passed");

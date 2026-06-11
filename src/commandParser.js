@@ -99,8 +99,11 @@ export function parseVoiceCommand(transcript, context = DEFAULT_CONTEXT) {
       warnings.push(parsed.warning);
     }
     if (parsed.action) {
-      actions.push(parsed.action);
-      applyActionToContext(parsed.action, working);
+      const expandedActions = expandAction(parsed.action);
+      actions.push(...expandedActions);
+      for (const action of expandedActions) {
+        applyActionToContext(action, working);
+      }
     }
   }
 
@@ -236,6 +239,7 @@ function parseSegment(segment, context) {
 
   const shape = parseShape(segment);
   if (shape) {
+    const repeat = parseRepeatCount(segment);
     const action = {
       type: "draw",
       shape,
@@ -245,7 +249,8 @@ function parseSegment(segment, context) {
       size: effectiveSize,
       position: effectivePosition,
       coordinates: explicitCoordinates,
-      dimensions: parseDimensions(segment)
+      dimensions: parseDimensions(segment),
+      repeat
     };
 
     if (shape === "line" || shape === "arrow") {
@@ -269,6 +274,38 @@ function parseSegment(segment, context) {
   }
 
   return { warning: `未理解片段：“${segment}”` };
+}
+
+function expandAction(action) {
+  if (action.type !== "draw" || !action.repeat || action.repeat <= 1 || action.coordinates) {
+    return [action];
+  }
+  const count = clamp(action.repeat, 1, 8);
+  return autoLayoutPoints(count).map((coordinates, index) => ({
+    ...cloneAction(action),
+    repeat: undefined,
+    coordinates,
+    batchIndex: index + 1,
+    batchTotal: count
+  }));
+}
+
+function autoLayoutPoints(count) {
+  const anchors = {
+    1: [[0.5, 0.5]],
+    2: [[0.36, 0.5], [0.64, 0.5]],
+    3: [[0.3, 0.5], [0.5, 0.5], [0.7, 0.5]],
+    4: [[0.32, 0.34], [0.68, 0.34], [0.32, 0.66], [0.68, 0.66]],
+    5: [[0.28, 0.34], [0.5, 0.34], [0.72, 0.34], [0.38, 0.66], [0.62, 0.66]],
+    6: [[0.28, 0.34], [0.5, 0.34], [0.72, 0.34], [0.28, 0.66], [0.5, 0.66], [0.72, 0.66]],
+    7: [[0.25, 0.3], [0.5, 0.3], [0.75, 0.3], [0.25, 0.55], [0.5, 0.55], [0.75, 0.55], [0.5, 0.78]],
+    8: [[0.24, 0.3], [0.42, 0.3], [0.6, 0.3], [0.78, 0.3], [0.24, 0.68], [0.42, 0.68], [0.6, 0.68], [0.78, 0.68]]
+  }[count];
+
+  return anchors.map(([x, y]) => ({
+    x: Math.round(1280 * x),
+    y: Math.round(820 * y)
+  }));
 }
 
 function normalizeText(value) {
@@ -361,6 +398,17 @@ function parseDimensions(text) {
     side: side ? parseSpokenNumber(side[1]) : undefined,
     size: size ? parseSpokenNumber(size[1]) : undefined
   });
+}
+
+function parseRepeatCount(text) {
+  const match =
+    text.match(/([0-9]{1,2}|[零〇一二两三四五六七八九十]{1,4})\s*(?:个|只|颗|枚|条|朵|幅|张)/) ||
+    text.match(/(?:draw|create)\s+([0-9]{1,2})/i);
+  if (!match) {
+    return undefined;
+  }
+  const count = parseSpokenNumber(match[1]);
+  return count > 1 ? clamp(count, 2, 8) : undefined;
 }
 
 function numberPattern(prefix, maxDigits = 2) {
@@ -459,6 +507,10 @@ function compactObject(object) {
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
+}
+
+function cloneAction(action) {
+  return JSON.parse(JSON.stringify(action));
 }
 
 function applyActionToContext(action, context) {
