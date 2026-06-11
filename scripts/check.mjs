@@ -9,8 +9,11 @@ const commands = [
   ["node", ["--check", "src/voiceController.js"]],
   ["node", ["--check", "tests/parser.test.mjs"]],
   ["node", ["--check", "tests/engine.test.mjs"]],
+  ["node", ["--check", "tests/workflow.test.mjs"]],
+  ["node", ["--check", "tests/helpers/mockCanvas.mjs"]],
   ["node", ["tests/parser.test.mjs"]],
-  ["node", ["tests/engine.test.mjs"]]
+  ["node", ["tests/engine.test.mjs"]],
+  ["node", ["tests/workflow.test.mjs"]]
 ];
 
 for (const [command, args] of commands) {

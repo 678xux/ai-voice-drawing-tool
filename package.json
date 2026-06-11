@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "node tests/parser.test.mjs && node tests/engine.test.mjs",
+    "test": "node tests/parser.test.mjs && node tests/engine.test.mjs && node tests/workflow.test.mjs",
     "check": "node scripts/check.mjs"
   }
 }

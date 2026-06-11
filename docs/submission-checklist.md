@@ -88,4 +88,4 @@ git status --short
 git log --oneline --max-count=10
 ```
 
-确认自检通过、工作树干净、提交历史分布合理后再提交比赛材料。上传 GitHub 后，也要确认 Actions 中的 CI 通过。
+确认自检通过、工作树干净、提交历史分布合理后再提交比赛材料。上传 GitHub 后，也要确认 Actions 中的 CI 通过；`npm run check` 会覆盖解析器、画布引擎和语音工作流测试。
