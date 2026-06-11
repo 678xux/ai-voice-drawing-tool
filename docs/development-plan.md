@@ -35,6 +35,10 @@
    - 添加 `npm run check` 和 GitHub Actions。
    - 验证方式：本地运行 `npm run check`，上传 GitHub 后查看 CI 是否通过。
 
+8. 线上部署
+   - 添加 GitHub Pages 工作流和部署说明。
+   - 验证方式：推送 GitHub 后确认 Pages URL 可访问，浏览器允许麦克风后可进入监听。
+
 ## Commit 建议
 
 - 每个 PR 至少包含 1 到 3 个小 commit。

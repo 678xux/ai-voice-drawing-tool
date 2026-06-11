@@ -16,6 +16,8 @@ http://127.0.0.1:4173
 
 推荐使用 Chrome 或 Edge。浏览器首次访问时需要允许麦克风权限，这是 Web 语音识别能力的安全限制。
 
+线上部署说明见 [docs/deployment.md](docs/deployment.md)。
+
 ## 测试方式
 
 ```bash
