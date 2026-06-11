@@ -160,6 +160,9 @@ function parseSegment(segment, context) {
   if (hasAny(segment, ["帮助", "怎么用", "有哪些指令", "支持什么", "help"])) {
     return { action: { type: "help" } };
   }
+  if (hasAny(segment, ["演示模式", "开始演示", "自动演示", "demo"])) {
+    return { action: { type: "demo" } };
+  }
   if (hasAny(segment, ["当前状态", "状态", "画笔状态", "现在状态", "status"])) {
     return { action: { type: "status" } };
   }
@@ -690,6 +693,7 @@ export function describeAction(action) {
   if (action.type === "confirm") return "确认执行待确认操作";
   if (action.type === "cancel") return "取消待确认操作";
   if (action.type === "help") return "播报支持的语音指令";
+  if (action.type === "demo") return "运行语音绘图演示";
   if (action.type === "status") return "播报当前画布状态";
   if (action.type === "undo") return "撤销上一步";
   if (action.type === "redo") return "恢复下一步";

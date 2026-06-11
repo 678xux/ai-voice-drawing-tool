@@ -46,6 +46,10 @@ const cases = [
     expected: { type: "status" }
   },
   {
+    text: "演示模式",
+    expected: { type: "demo" }
+  },
+  {
     text: "确认清空",
     expected: { type: "confirm" }
   },

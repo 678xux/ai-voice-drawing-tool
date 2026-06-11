@@ -19,6 +19,18 @@ const voice = new VoiceController({ lang: "zh-CN", continuous: true });
 const feedback = new SpeechFeedback({ lang: "zh-CN" });
 let parserContext = { ...DEFAULT_CONTEXT };
 let pendingConfirmation = null;
+let demoRunning = false;
+
+const DEMO_COMMANDS = [
+  "背景换成灰色",
+  "在左上角画一棵树",
+  "右边画太阳",
+  "画三个蓝色圆",
+  "设置线宽为十二，然后画一个蓝色箭头从左下到右上",
+  "写上 AI 语音绘图",
+  "把最近图形改成红色",
+  "当前状态"
+];
 
 renderPlan(["加载语音识别服务"]);
 logEvent("应用已启动，等待浏览器麦克风权限。");
@@ -118,10 +130,15 @@ function handleTranscript(detail) {
 }
 
 function isAssistantAction(action) {
-  return ["help", "status", "confirm", "cancel"].includes(action.type);
+  return ["help", "status", "demo", "confirm", "cancel"].includes(action.type);
 }
 
 function handleAssistantAction(action) {
+  if (action.type === "demo") {
+    runDemoSequence();
+    return;
+  }
+
   if (action.type === "confirm") {
     if (!pendingConfirmation) {
       const message = "当前没有等待确认的操作。";
@@ -178,6 +195,45 @@ function handleAssistantAction(action) {
     logEvent(message);
     feedback.speak(message);
   }
+}
+
+function runDemoSequence() {
+  if (demoRunning) {
+    const message = "演示正在运行。";
+    logEvent(message, "warn");
+    feedback.speak(message);
+    return;
+  }
+
+  demoRunning = true;
+  pendingConfirmation = null;
+  const startedMessage = "开始演示模式，将自动执行一组语音绘图指令。";
+  renderPlan(DEMO_COMMANDS);
+  logEvent(startedMessage);
+  feedback.speak(startedMessage);
+  engine.execute([{ type: "clear" }]);
+  actionCountEl.textContent = String(engine.actionCount);
+
+  let delay = 0;
+  for (const command of DEMO_COMMANDS) {
+    window.setTimeout(() => {
+      handleTranscript({
+        final: command,
+        interim: "",
+        alternatives: [command],
+        speechStartedAt: performance.now(),
+        receivedAt: performance.now()
+      });
+    }, delay);
+    delay += 620;
+  }
+
+  window.setTimeout(() => {
+    demoRunning = false;
+    const doneMessage = "演示模式完成。";
+    logEvent(doneMessage);
+    feedback.speak(doneMessage);
+  }, delay + 200);
 }
 
 function updateStatus({ state, message }) {
