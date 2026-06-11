@@ -1,0 +1,470 @@
+const COLOR_WORDS = {
+  黑色: "#111827",
+  黑: "#111827",
+  白色: "#ffffff",
+  白: "#ffffff",
+  红色: "#e53935",
+  红: "#e53935",
+  蓝色: "#1f6feb",
+  蓝: "#1f6feb",
+  绿色: "#1f9d55",
+  绿: "#1f9d55",
+  黄色: "#f2c94c",
+  黄: "#f2c94c",
+  橙色: "#f2994a",
+  橙: "#f2994a",
+  紫色: "#8e44ad",
+  紫: "#8e44ad",
+  粉色: "#ff6fae",
+  粉: "#ff6fae",
+  青色: "#00a6a6",
+  青: "#00a6a6",
+  灰色: "#6b7280",
+  灰: "#6b7280",
+  棕色: "#8b5e3c",
+  棕: "#8b5e3c",
+  navy: "#1f3a5f",
+  red: "#e53935",
+  blue: "#1f6feb",
+  green: "#1f9d55",
+  yellow: "#f2c94c",
+  orange: "#f2994a",
+  black: "#111827",
+  white: "#ffffff",
+  purple: "#8e44ad",
+  pink: "#ff6fae",
+  gray: "#6b7280",
+  grey: "#6b7280"
+};
+
+const SHAPE_WORDS = [
+  ["circle", ["圆形", "圆圈", "圆", "园", "circle"]],
+  ["rectangle", ["长方形", "矩形", "方框", "rectangle"]],
+  ["square", ["正方形", "方形", "square"]],
+  ["ellipse", ["椭圆", "oval", "ellipse"]],
+  ["triangle", ["三角形", "三角", "triangle"]],
+  ["star", ["五角星", "星星", "星形", "star"]],
+  ["heart", ["爱心", "心形", "heart"]],
+  ["line", ["直线", "线条", "一条线", "线", "line"]],
+  ["arrow", ["箭头", "arrow"]],
+  ["text", ["文字", "文本", "写", "输入", "text"]]
+];
+
+const POSITION_WORDS = [
+  ["top-left", ["左上角", "左上"]],
+  ["top-right", ["右上角", "右上"]],
+  ["bottom-left", ["左下角", "左下"]],
+  ["bottom-right", ["右下角", "右下"]],
+  ["top", ["上方", "顶部", "上面"]],
+  ["bottom", ["下方", "底部", "下面"]],
+  ["left", ["左侧", "左边"]],
+  ["right", ["右侧", "右边"]],
+  ["center", ["中间", "中央", "中心", "画布中心", "center", "middle"]]
+];
+
+const SIZE_WORDS = [
+  ["tiny", ["很小", "极小", "tiny"]],
+  ["small", ["小一点", "小号", "小的", "小", "small"]],
+  ["large", ["大一点", "大号", "大的", "大", "large"]],
+  ["huge", ["很大", "巨大", "超大", "huge"]],
+  ["medium", ["中等", "适中", "默认", "medium"]]
+];
+
+const COMMAND_SPLITTER =
+  /(?:，|。|；|;|\.|、|\n|\r|然后|接着|再|之后|并且|同时|以及|还有|then|and then|,)/gi;
+
+export const DEFAULT_CONTEXT = Object.freeze({
+  color: "#1f6feb",
+  fill: "transparent",
+  strokeWidth: 8,
+  size: "medium",
+  position: "center",
+  opacity: 1
+});
+
+export function parseVoiceCommand(transcript, context = DEFAULT_CONTEXT) {
+  const normalized = normalizeText(transcript);
+  if (!normalized) {
+    return buildResult(transcript, [], ["没有识别到有效语音内容"]);
+  }
+
+  const segments = splitComplexCommand(normalized);
+  const working = { ...DEFAULT_CONTEXT, ...context };
+  const actions = [];
+  const warnings = [];
+
+  for (const segment of segments) {
+    const parsed = parseSegment(segment, working);
+    if (parsed.warning) {
+      warnings.push(parsed.warning);
+    }
+    if (parsed.action) {
+      actions.push(parsed.action);
+      applyActionToContext(parsed.action, working);
+    }
+  }
+
+  if (!actions.length && !warnings.length) {
+    warnings.push("没有匹配到可执行绘图指令");
+  }
+
+  return buildResult(transcript, actions, warnings);
+}
+
+export function splitComplexCommand(text) {
+  return text
+    .split(COMMAND_SPLITTER)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function buildResult(originalText, actions, warnings) {
+  return {
+    originalText,
+    actions,
+    warnings,
+    plan: actions.map(describeAction)
+  };
+}
+
+function parseSegment(segment, context) {
+  if (hasAny(segment, ["撤销", "退回", "上一步", "undo"])) {
+    return { action: { type: "undo" } };
+  }
+  if (hasAny(segment, ["重做", "恢复", "redo"])) {
+    return { action: { type: "redo" } };
+  }
+  if (hasAny(segment, ["清空", "清除", "擦掉全部", "重新开始", "clear canvas"])) {
+    return { action: { type: "clear" } };
+  }
+  if (hasAny(segment, ["保存", "导出", "下载", "save", "download"])) {
+    return { action: { type: "export" } };
+  }
+
+  const color = parseColor(segment);
+  const fill = parseFill(segment, color);
+  const strokeWidth = parseStrokeWidth(segment);
+  const size = parseSize(segment);
+  const position = parsePosition(segment);
+  const effectiveStrokeWidth = strokeWidth ?? context.strokeWidth;
+  const effectiveSize = size ?? context.size;
+  const effectivePosition = position ?? context.position;
+  const explicitCoordinates = parseCoordinates(segment);
+
+  if (hasAny(segment, ["删除", "删掉", "移除", "去掉", "delete", "remove"])) {
+    return {
+      action: {
+        type: "delete",
+        target: "last"
+      }
+    };
+  }
+
+  if (hasAny(segment, ["移动", "移到", "挪到", "放到", "放在", "move"]) && (position || explicitCoordinates)) {
+    return {
+      action: {
+        type: "move",
+        target: "last",
+        position,
+        coordinates: explicitCoordinates
+      }
+    };
+  }
+
+  if (hasAny(segment, ["背景", "底色", "画布颜色", "background"])) {
+    return {
+      action: {
+        type: "background",
+        color: color ?? context.color
+      }
+    };
+  }
+
+  if (isStyleOnly(segment)) {
+    return {
+      action: {
+        type: "style",
+        color,
+        fill,
+        strokeWidth,
+        size,
+        position
+      }
+    };
+  }
+
+  const text = parseQuotedText(segment);
+  if (text || mentionsShape(segment, "text")) {
+    return {
+      action: {
+        type: "draw",
+        shape: "text",
+        text: text || stripTextCommandWords(segment),
+        color: color ?? context.color,
+        strokeWidth: effectiveStrokeWidth,
+        size: effectiveSize,
+        position: effectivePosition,
+        coordinates: explicitCoordinates
+      }
+    };
+  }
+
+  const shape = parseShape(segment);
+  if (shape) {
+    const action = {
+      type: "draw",
+      shape,
+      color: color ?? context.color,
+      fill,
+      strokeWidth: effectiveStrokeWidth,
+      size: effectiveSize,
+      position: effectivePosition,
+      coordinates: explicitCoordinates,
+      dimensions: parseDimensions(segment)
+    };
+
+    if (shape === "line" || shape === "arrow") {
+      action.path = parsePath(segment);
+    }
+
+    return { action };
+  }
+
+  if (color || strokeWidth || fill || size || position) {
+    return {
+      action: {
+        type: "style",
+        color,
+        fill,
+        strokeWidth,
+        size,
+        position
+      }
+    };
+  }
+
+  return { warning: `未理解片段：“${segment}”` };
+}
+
+function normalizeText(value) {
+  return String(value ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'");
+}
+
+function hasAny(text, words) {
+  return words.some((word) => text.toLowerCase().includes(word.toLowerCase()));
+}
+
+function findByDictionary(text, dictionary) {
+  const lower = text.toLowerCase();
+  for (const [key, words] of dictionary) {
+    if (words.some((word) => lower.includes(word.toLowerCase()))) {
+      return key;
+    }
+  }
+  return undefined;
+}
+
+function parseColor(text) {
+  const lower = text.toLowerCase();
+  const hex = lower.match(/#(?:[0-9a-f]{3}){1,2}\b/);
+  if (hex) {
+    return hex[0];
+  }
+
+  const sorted = Object.entries(COLOR_WORDS).sort((a, b) => b[0].length - a[0].length);
+  const match = sorted.find(([word]) => lower.includes(word.toLowerCase()));
+  return match?.[1];
+}
+
+function parseFill(text, color) {
+  if (hasAny(text, ["空心", "不要填充", "无填充", "透明填充", "outline"])) {
+    return "transparent";
+  }
+  if (hasAny(text, ["实心", "填充", "涂满", "filled", "fill"])) {
+    return color || "currentColor";
+  }
+  return undefined;
+}
+
+function parseStrokeWidth(text, fallback) {
+  const numeric = text.match(numberPattern("(?:线宽|画笔|笔触|粗细|stroke|width)"));
+  if (numeric) {
+    return clamp(parseSpokenNumber(numeric[1]), 1, 40);
+  }
+  if (hasAny(text, ["很粗", "更粗", "粗一点", "加粗", "thicker"])) {
+    return clamp((fallback || DEFAULT_CONTEXT.strokeWidth) + 4, 1, 40);
+  }
+  if (hasAny(text, ["很细", "更细", "细一点", "变细", "thinner"])) {
+    return clamp((fallback || DEFAULT_CONTEXT.strokeWidth) - 3, 1, 40);
+  }
+  return fallback;
+}
+
+function parseSize(text, fallback) {
+  const size = findByDictionary(text, SIZE_WORDS);
+  return size || fallback;
+}
+
+function parsePosition(text, fallback) {
+  const position = findByDictionary(text, POSITION_WORDS);
+  return position || fallback;
+}
+
+function parseCoordinates(text) {
+  const xy = text.match(/x\s*(\d{1,4})\s*y\s*(\d{1,4})/i) || text.match(/坐标\s*(\d{1,4})\s*[，, ]\s*(\d{1,4})/);
+  if (!xy) {
+    return undefined;
+  }
+  return { x: Number(xy[1]), y: Number(xy[2]) };
+}
+
+function parseDimensions(text) {
+  const radius = text.match(numberPattern("(?:半径|radius)", 4));
+  const width = text.match(numberPattern("(?:宽度|宽|width)", 4));
+  const height = text.match(numberPattern("(?:高度|高|height)", 4));
+  const side = text.match(numberPattern("(?:边长|side)", 4));
+  const size = text.match(numberPattern("(?:大小|尺寸|size)", 4));
+
+  return compactObject({
+    radius: radius ? parseSpokenNumber(radius[1]) : undefined,
+    width: width ? parseSpokenNumber(width[1]) : undefined,
+    height: height ? parseSpokenNumber(height[1]) : undefined,
+    side: side ? parseSpokenNumber(side[1]) : undefined,
+    size: size ? parseSpokenNumber(size[1]) : undefined
+  });
+}
+
+function numberPattern(prefix, maxDigits = 2) {
+  return new RegExp(`${prefix}\\s*(?:为|是|到|=|:)?\\s*([0-9]{1,${maxDigits}}|[零〇一二两三四五六七八九十百千]{1,8})`, "i");
+}
+
+function parseSpokenNumber(value) {
+  if (/^\d+$/.test(value)) {
+    return Number(value);
+  }
+
+  const digits = {
+    零: 0,
+    "〇": 0,
+    一: 1,
+    二: 2,
+    两: 2,
+    三: 3,
+    四: 4,
+    五: 5,
+    六: 6,
+    七: 7,
+    八: 8,
+    九: 9
+  };
+  const units = { 十: 10, 百: 100, 千: 1000 };
+  let total = 0;
+  let current = 0;
+
+  for (const char of value) {
+    if (char in digits) {
+      current = digits[char];
+    } else if (char in units) {
+      total += (current || 1) * units[char];
+      current = 0;
+    }
+  }
+
+  return total + current;
+}
+
+function parsePath(text) {
+  const fromTo =
+    text.match(/从(.+?)(?:到|至|连到)(.+)/) ||
+    text.match(/from\s+(.+?)\s+to\s+(.+)/i);
+
+  if (!fromTo) {
+    return undefined;
+  }
+
+  return {
+    from: parsePosition(fromTo[1], "left"),
+    to: parsePosition(fromTo[2], "right")
+  };
+}
+
+function parseShape(text) {
+  return findByDictionary(text, SHAPE_WORDS);
+}
+
+function mentionsShape(text, target) {
+  return parseShape(text) === target;
+}
+
+function isStyleOnly(text) {
+  return hasAny(text, ["换成", "改成", "设置", "调整", "线宽", "画笔", "笔触", "颜色", "style"]);
+}
+
+function parseQuotedText(text) {
+  const quoted = text.match(/["'](.+?)["']/);
+  if (quoted) {
+    return quoted[1].trim();
+  }
+
+  const writeMatch = text.match(/(?:写上|写|输入|添加文字|文字是|文本是)\s*(.+)$/);
+  if (writeMatch) {
+    return writeMatch[1].replace(/^(文字|文本)/, "").trim();
+  }
+
+  return "";
+}
+
+function stripTextCommandWords(text) {
+  return text
+    .replace(/^(写上|写|输入|添加文字|文字|文本|text)/i, "")
+    .trim();
+}
+
+function compactObject(object) {
+  return Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function applyActionToContext(action, context) {
+  if (action.type === "style" || action.type === "draw") {
+    if (action.color) context.color = action.color;
+    if (action.fill) context.fill = action.fill;
+    if (action.strokeWidth) context.strokeWidth = action.strokeWidth;
+    if (action.size) context.size = action.size;
+    if (action.position) context.position = action.position;
+  }
+  if (action.type === "background" && action.color) {
+    context.background = action.color;
+  }
+}
+
+export function describeAction(action) {
+  if (action.type === "undo") return "撤销上一步";
+  if (action.type === "redo") return "恢复下一步";
+  if (action.type === "clear") return "清空画布";
+  if (action.type === "export") return "导出当前作品";
+  if (action.type === "delete") return "删除最近绘制的图形";
+  if (action.type === "move") return `移动最近图形到 ${action.position || "指定坐标"}`;
+  if (action.type === "background") return `设置背景为 ${action.color}`;
+  if (action.type === "style") {
+    const parts = [
+      action.color ? `颜色 ${action.color}` : "",
+      action.fill ? `填充 ${action.fill}` : "",
+      action.strokeWidth ? `线宽 ${action.strokeWidth}` : "",
+      action.size ? `尺寸 ${action.size}` : "",
+      action.position ? `位置 ${action.position}` : ""
+    ].filter(Boolean);
+    return `更新画笔：${parts.join("，")}`;
+  }
+  if (action.shape === "text") {
+    return `写入文字“${action.text || ""}”`;
+  }
+  return `绘制 ${action.shape}，颜色 ${action.color}，位置 ${action.position}`;
+}

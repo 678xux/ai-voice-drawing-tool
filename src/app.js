@@ -1,0 +1,130 @@
+import { CanvasEngine } from "./canvasEngine.js";
+import { DEFAULT_CONTEXT, parseVoiceCommand } from "./commandParser.js";
+import { VoiceController } from "./voiceController.js";
+
+const canvas = document.querySelector("#drawingCanvas");
+const statusBox = document.querySelector("#liveStatus");
+const statusText = document.querySelector("#statusText");
+const transcriptEl = document.querySelector("#transcript");
+const planList = document.querySelector("#planList");
+const latencyEl = document.querySelector("#latency");
+const actionCountEl = document.querySelector("#actionCount");
+const modeLabel = document.querySelector("#modeLabel");
+const brushLabel = document.querySelector("#brushLabel");
+const eventLog = document.querySelector("#eventLog");
+
+const engine = new CanvasEngine(canvas);
+const voice = new VoiceController({ lang: "zh-CN", continuous: true });
+let parserContext = { ...DEFAULT_CONTEXT };
+
+renderPlan(["加载语音识别服务"]);
+logEvent("应用已启动，等待浏览器麦克风权限。");
+
+if (voice.supported) {
+  voice.addEventListener("state", (event) => updateStatus(event.detail));
+  voice.addEventListener("error", (event) => {
+    updateStatus({ state: "error", message: event.detail.message });
+    logEvent(event.detail.message, "error");
+  });
+  voice.addEventListener("transcript", (event) => handleTranscript(event.detail));
+  window.setTimeout(() => voice.start(), 650);
+} else {
+  updateStatus({ state: "error", message: "当前浏览器不支持 Web Speech API" });
+  renderPlan(["请使用 Chrome 或 Edge 运行作品"]);
+  logEvent("当前浏览器缺少语音识别能力。", "error");
+}
+
+function handleTranscript(detail) {
+  const visibleText = detail.final || detail.interim;
+  if (visibleText) {
+    transcriptEl.textContent = visibleText;
+  }
+  if (!detail.final) {
+    return;
+  }
+
+  const parsed = parseVoiceCommand(detail.final, parserContext);
+  renderPlan(parsed.plan.length ? parsed.plan : parsed.warnings);
+
+  for (const warning of parsed.warnings) {
+    logEvent(warning, "warn");
+  }
+
+  if (!parsed.actions.length) {
+    return;
+  }
+
+  const execution = engine.execute(parsed.actions);
+  parserContext = {
+    ...parserContext,
+    color: execution.state.color,
+    fill: execution.state.fill,
+    strokeWidth: execution.state.strokeWidth,
+    size: execution.state.size,
+    position: execution.state.position
+  };
+
+  const latency = detail.speechStartedAt
+    ? Math.max(0, Math.round(performance.now() - detail.speechStartedAt))
+    : execution.durationMs;
+  latencyEl.textContent = `${latency} ms`;
+  actionCountEl.textContent = String(execution.actionCount);
+  brushLabel.textContent = `${execution.state.color} / ${execution.state.strokeWidth}`;
+
+  for (const result of execution.results) {
+    logEvent(result.message, result.ok ? "info" : "warn");
+  }
+}
+
+function updateStatus({ state, message }) {
+  statusText.textContent = message;
+  modeLabel.textContent = stateLabel(state);
+  statusBox.classList.toggle("is-listening", ["listening", "speech", "audio"].includes(state));
+  statusBox.classList.toggle("is-error", state === "error");
+}
+
+function renderPlan(items) {
+  planList.innerHTML = "";
+  for (const [index, item] of items.entries()) {
+    const li = document.createElement("li");
+    li.dataset.step = String(index + 1);
+    li.textContent = item;
+    planList.append(li);
+  }
+}
+
+function logEvent(message, level = "info") {
+  const li = document.createElement("li");
+  li.className = level === "info" ? "" : level;
+  li.textContent = `${new Date().toLocaleTimeString("zh-CN", { hour12: false })} ${message}`;
+  eventLog.prepend(li);
+  while (eventLog.children.length > 8) {
+    eventLog.lastElementChild?.remove();
+  }
+}
+
+function stateLabel(state) {
+  const labels = {
+    listening: "监听",
+    audio: "接入",
+    speech: "识别",
+    stopped: "停止",
+    ended: "重启",
+    error: "异常"
+  };
+  return labels[state] || "监听";
+}
+
+window.__voiceDrawingApp = {
+  parseVoiceCommand,
+  engine,
+  run(text) {
+    handleTranscript({
+      final: text,
+      interim: "",
+      alternatives: [text],
+      speechStartedAt: performance.now(),
+      receivedAt: performance.now()
+    });
+  }
+};
