@@ -20,6 +20,8 @@ http://127.0.0.1:4173
 
 比赛要求验收证据见 [docs/acceptance-report.md](docs/acceptance-report.md)。
 
+设计文档源码见 [docs/design.md](docs/design.md)，可直接提交的 Word 版见 [docs/voice-drawing-design.docx](docs/voice-drawing-design.docx)。
+
 ## 测试方式
 
 ```bash
@@ -104,7 +106,8 @@ npm run check
     ├── deployment.md
     ├── development-plan.md
     ├── originality-and-dependencies.md
-    └── submission-checklist.md
+    ├── submission-checklist.md
+    └── voice-drawing-design.docx
 ```
 
 ## 原创与依赖说明
