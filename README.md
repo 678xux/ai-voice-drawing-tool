@@ -18,6 +18,8 @@ http://127.0.0.1:4173
 
 线上部署说明见 [docs/deployment.md](docs/deployment.md)。
 
+比赛要求验收证据见 [docs/acceptance-report.md](docs/acceptance-report.md)。
+
 ## 测试方式
 
 ```bash
@@ -88,13 +90,20 @@ npm run check
 │   ├── app.js              # 应用编排与状态面板
 │   ├── canvasEngine.js     # Canvas 绘图执行引擎
 │   ├── commandParser.js    # 语音指令解析与复杂指令拆解
+│   ├── speechFeedback.js   # 浏览器语音播报反馈
 │   ├── styles.css          # 页面样式
 │   └── voiceController.js  # Web Speech API 控制
 ├── tests
-│   └── parser.test.mjs
+│   ├── engine.test.mjs
+│   ├── parser.test.mjs
+│   └── workflow.test.mjs
 └── docs
+    ├── acceptance-report.md
     ├── design.md
-    └── development-plan.md
+    ├── deployment.md
+    ├── development-plan.md
+    ├── originality-and-dependencies.md
+    └── submission-checklist.md
 ```
 
 ## 原创与依赖说明
