@@ -2,6 +2,10 @@
 
 一款纯语音控制的浏览器绘图工具。用户进入页面后允许麦克风权限，即可通过语音指令完成绘图、样式调整、对象移动/删除、复杂指令拆解、撤销、重做、清空与导出。
 
+公开仓库：[https://github.com/678xux/ai-voice-drawing-tool](https://github.com/678xux/ai-voice-drawing-tool)
+
+线上演示：[https://678xux.github.io/ai-voice-drawing-tool/](https://678xux.github.io/ai-voice-drawing-tool/)
+
 ## 运行方式
 
 ```bash
